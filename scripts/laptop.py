@@ -7,6 +7,7 @@ The landscapes (lands.json) are those of github.com/mohammad-pakkir-mydeen/portf
 import base64
 import json
 import re
+import xml.dom.minidom
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -37,7 +38,9 @@ def icon(name):
     colour = re.findall(r'<rect[^>]*fill="(#[0-9a-fA-F]+)"', badge)[-1]
     drawing = base64.b64decode(re.search(r"base64,([^\"]+)", badge)[1]).decode("utf8")
     drawing = re.sub(r"<title>.*?</title>|<\?xml.*?\?>", "", drawing, flags=re.S)
-    return colour, re.sub(r"<svg", '<svg x="-15" y="-15" width="30" height="30"', drawing, count=1)
+    tag = re.search(r"<svg[^>]*>", drawing)[0]
+    clean = re.sub(r'\s(?:x|y|width|height)="[^"]*"', "", tag).replace("<svg", '<svg x="-15" y="-15" width="30" height="30"')
+    return colour, drawing.replace(tag, clean, 1)
 
 
 def tile(i, count, text, name):
@@ -150,5 +153,6 @@ text{{font:600 21px -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-
 <path d="M410 594H550Q548 601 538 601H422Q412 601 410 594Z" fill="#6d7480"/>
 </svg>
 """
+xml.dom.minidom.parseString(svg)  # GitHub shows nothing if the drawing has a mistake.
 (HERE.parent / "assets" / "laptop.svg").write_text(svg, encoding="utf8", newline="\n")
 print(len(svg) // 1024, "KB")
